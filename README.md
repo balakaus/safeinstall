@@ -1,30 +1,32 @@
 # OpenSourceIT SafeInstall
 
-Substitui o hábito de fazer `curl … | sudo bash`. O SafeInstall descarrega o
-script, guarda-o em quarentena, analisa-o e só o executa depois de uma
-aprovação escrita no terminal. Nunca classifica um script como "seguro": o
-resultado é sempre `REVIEW` ou `BLOCKED`.
+**English** | [Português](README.pt.md)
 
-## Instalação
+A replacement for the habit of running `curl … | sudo bash`. SafeInstall downloads
+the script, quarantines it, analyses it and only runs it after you type your
+approval at the terminal. It never calls a script "safe": the result is always
+`REVIEW` or `BLOCKED`.
 
-Os pacotes estão na [página de Releases](../../releases/latest), com os respetivos
-hashes em `SHA256SUMS`.
+## Installation
 
-| Sistema | Ficheiro | Scripts que executa |
+Packages are on the [Releases page](../../releases/latest), with their hashes in
+`SHA256SUMS`.
+
+| System | File | Scripts it can run |
 |---|---|---|
-| Debian, Ubuntu e derivados | `safe-install_VERSAO_all.deb` | sh, bash, dash, zsh, ksh, Python, Perl |
-| macOS (Apple Silicon) | `safe-install-macos-arm64.tar.gz` | os mesmos |
-| macOS (Intel) | `safe-install-macos-x64.tar.gz` | os mesmos |
-| Windows 10/11 (64 bits) | `safe-install-windows-x64.msi` | PowerShell (`.ps1`) |
+| Debian, Ubuntu and derivatives | `safe-install_VERSION_all.deb` | sh, bash, dash, zsh, ksh, Python, Perl |
+| macOS (Apple Silicon) | `safe-install-macos-arm64.tar.gz` | same as above |
+| macOS (Intel) | `safe-install-macos-x64.tar.gz` | same as above |
+| Windows 10/11 (64-bit) | `safe-install-windows-x64.msi` | PowerShell (`.ps1`) |
 
-### Debian e Ubuntu
+### Debian and Ubuntu
 
 ```bash
 sudo apt install ./safe-install_*_all.deb
 ```
 
-Se já usou o `install.sh`, apague `/usr/local/bin/safe-install`; caso contrário,
-essa cópia continua a ser usada em vez da do pacote.
+If you previously used `install.sh`, delete `/usr/local/bin/safe-install`;
+otherwise that copy is still used instead of the packaged one.
 
 ### macOS
 
@@ -35,172 +37,164 @@ sudo install -m 755 safe-install /usr/local/bin/safe-install
 brew install clamav gnupg
 ```
 
-O ClamAV e o GnuPG são opcionais; sem eles, essas verificações aparecem como não
-feitas. O ClamAV precisa ainda de ser configurado e de descarregar a base de dados
-com `freshclam`.
+ClamAV and GnuPG are optional; without them, those checks are reported as not done.
+ClamAV also has to be configured and needs its database, downloaded with
+`freshclam`.
 
 ### Windows
 
-Abra o ficheiro `.msi` para instalar. É preciso autorização de administrador: o
-programa fica em `C:\Program Files\SafeInstall` e o comando é acrescentado ao `PATH`.
-Depois abra um Terminal novo, sem privilégios de administrador:
+Open the `.msi` file to install. Administrator approval is required: the program goes
+into `C:\Program Files\SafeInstall` and the command is added to the `PATH`. Then open
+a new Terminal, without administrator rights:
 
 ```powershell
 safe-install https://site.com/install.ps1
 ```
 
-A análise usa o Microsoft Defender e também o ClamAV, se estiver instalado. Para
-scripts de Linux, use a versão `.deb` dentro do WSL.
+The analysis uses Microsoft Defender, and also ClamAV if it is installed. For Linux
+scripts, use the `.deb` package inside WSL.
 
-Para atualizar, abra o `.msi` da versão nova. Para remover, use Definições >
-Aplicações; a quarentena e o registo não são apagados.
+To update, open the `.msi` of the new version. To uninstall, use Settings > Apps; the
+quarantine and the log are not deleted.
 
-### Avisos do macOS e do Windows
+### macOS and Windows warnings
 
-Os programas não têm assinatura digital paga da Apple nem da Microsoft, por isso o
-Gatekeeper ou o SmartScreen podem avisar ou impedir a primeira execução. Confirme
-primeiro o hash com o `SHA256SUMS`. Se preferir não confiar no binário, execute o
-código-fonte: `python3 safe_install.py` (precisa do pacote `requests`).
+The programs do not carry a paid Apple or Microsoft digital signature, so Gatekeeper
+or SmartScreen may warn about or prevent the first run. Check the hash against
+`SHA256SUMS` first. If you would rather not trust the binary, run the source code:
+`python3 safe_install.py` (needs the `requests` package).
 
-### A partir do código, em Debian e Ubuntu
+### From source, on Debian and Ubuntu
 
 ```bash
 sudo ./install.sh
 ```
 
-O instalador trata das dependências, do comando `safe-install`, das pastas de
-configuração e da chave do VirusTotal, que é pedida, testada e guardada. Repita-o
-para atualizar o programa ou mudar a chave.
+The installer (its messages are in Portuguese) takes care of the dependencies, the
+`safe-install` command, the configuration folders and the VirusTotal key, which it
+asks for, tests and saves. Run it again to update the program or change the key.
 
-O `cosign` é opcional e só é preciso para verificar assinaturas Cosign.
+`cosign` is optional and only needed to verify Cosign signatures.
 
-### Chave do VirusTotal
+### VirusTotal key
 
-Obtém-se em <https://www.virustotal.com> (perfil > API key). Sem chave, o
-SafeInstall funciona, mas avisa que o VirusTotal não foi consultado. Confirme se os
-termos da chave gratuita permitem o uso que lhe vai dar.
+Get one at <https://www.virustotal.com> (profile > API key). Without a key,
+SafeInstall still works but warns that VirusTotal was not consulted. Check that the
+terms of the free key allow your intended use.
 
-Se instalou um dos pacotes, este comando pede a chave, testa-a e guarda-a para a
-conta atual:
+If you installed one of the packages, this command asks for the key, tests it and
+saves it for the current account:
 
 ```bash
 safe-install --set-vt-key
 ```
 
-No Windows fica em `%APPDATA%\SafeInstall\vt_api_key`. O `install.sh` guarda-a em
-dois sítios, só com leitura para o dono:
+On Windows it is stored in `%APPDATA%\SafeInstall\vt_api_key`. `install.sh` stores it
+in two places, readable by the owner only:
 
-| Quem executa | Ficheiro |
+| Who runs it | File |
 |---|---|
 | root / `sudo` | `/etc/safeinstall/vt_api_key` |
-| utilizador que instalou | `~/.config/safeinstall/vt_api_key` |
+| the user who installed it | `~/.config/safeinstall/vt_api_key` |
 
-Outros utilizadores têm de criar o ficheiro na sua própria pasta ou usar a variável
-`VT_API_KEY`.
+Other users have to create the file in their own folder or use the `VT_API_KEY`
+variable.
 
-## Utilização
+## Usage
 
 ```bash
 safe-install https://site.com/install.sh
 ```
 
-O script é executado com a conta que correu o `safe-install`. Use `sudo` só se o
-script precisar mesmo de root.
+The script runs as the account that ran `safe-install`. Use `sudo` only if the script
+really needs root.
 
-| Opção | Efeito |
+| Option | Effect |
 |---|---|
-| `--set-vt-key` | Pede e guarda a chave do VirusTotal, sem analisar nada |
-| `--check-only` | Analisa e nunca executa |
-| `--sha256 HASH` | Bloqueia se o hash for diferente |
-| `--signature URL` | Endereço da assinatura (por omissão, procura ao lado do script) |
-| `--gpg-key FICHEIRO` | Exige uma assinatura GPG válida desta chave |
-| `--cosign-key FICHEIRO` | Exige uma assinatura Cosign válida desta chave |
-| `--cosign-identity ID --cosign-issuer URL` | Exige uma assinatura Cosign *keyless* desta identidade |
-| `-- ARGUMENTOS` | Tudo o que vem depois de `--` é passado ao script |
+| `--set-vt-key` | Asks for and saves the VirusTotal key, without analysing anything |
+| `--check-only` | Analyses and never runs |
+| `--sha256 HASH` | Blocks if the hash is different |
+| `--signature URL` | Address of the signature (by default, looked for beside the script) |
+| `--gpg-key FILE` | Requires a valid GPG signature from this key |
+| `--cosign-key FILE` | Requires a valid Cosign signature from this key |
+| `--cosign-identity ID --cosign-issuer URL` | Requires a *keyless* Cosign signature from this identity |
+| `-- ARGUMENTS` | Everything after `--` is passed to the script |
 
-## O que bloqueia a execução
+## What blocks a script
 
-- Qualquer deteção do VirusTotal (mesmo 1 motor), do ClamAV ou do Microsoft Defender.
-- Assinatura inválida, expirada ou revogada.
-- Hash diferente do indicado em `--sha256`.
-- Assinatura exigida (`--gpg-key`, `--cosign-*`) em falta ou não verificada.
+- Any detection by VirusTotal (even 1 engine), ClamAV or Microsoft Defender.
+- An invalid, expired or revoked signature.
+- A hash different from the one given in `--sha256`.
+- A required signature (`--gpg-key`, `--cosign-*`) that is missing or not verified.
 
-Não existe opção para ignorar um bloqueio nem para aprovar automaticamente. Sem
-terminal interativo, nada é executado.
+There is no option to ignore a block or to approve automatically. Without an
+interactive terminal, nothing is run.
 
-Uma verificação que não foi possível fazer (sem chave, sem rede, ClamAV sem base
-de dados) aparece como aviso, nunca como `Clean`.
+A check that could not be done (no key, no network, ClamAV without its database) is
+shown as a warning, never as `Clean`.
 
-## Assinaturas GPG
+## GPG signatures
 
-Uma assinatura só conta como válida se vier de uma chave em que confia. Ponha as
-chaves públicas em `/etc/safeinstall/trusted-keys/` ou
-`~/.config/safeinstall/trusted-keys/` (no Windows,
-`%APPDATA%\SafeInstall\trusted-keys\`). Obtenha-as por um canal diferente do site
-do script. Uma chave nessa pasta é aceite para scripts de qualquer site; para
-exigir uma chave concreta, use `--gpg-key`.
+A signature only counts as valid if it comes from a key you trust. Put the public
+keys in `/etc/safeinstall/trusted-keys/` or `~/.config/safeinstall/trusted-keys/`
+(on Windows, `%APPDATA%\SafeInstall\trusted-keys\`). Get them through a different
+channel from the script's own site. A key in that folder is accepted for scripts from
+any site; to require a specific key, use `--gpg-key`.
 
-## Onde ficam os dados
+## Where data is stored
 
-`/var/lib/safeinstall/` para root, `~/.local/share/safeinstall/` para os outros.
-No Windows, `%LOCALAPPDATA%\SafeInstall\`:
+`/var/lib/safeinstall/` for root, `~/.local/share/safeinstall/` for everyone else.
+On Windows, `%LOCALAPPDATA%\SafeInstall\`:
 
-- `quarantine/`: os ficheiros descarregados, só de leitura. Cada vez que o
-  `safe-install` corre, apaga definitivamente os que têm mais de 30 dias
-  (`QUARANTINE_DAYS` em `safe_install.py`). Se não voltar a ser usado, nada é
-  apagado.
-- `audit.log`: uma linha JSON por evento (`checked`, `blocked`, `not_approved`,
-  `declined`, `approved`, `executed`, `execution_failed`, `purged`,
-  `error`). Se o registo não puder ser escrito, o script não é executado.
+- `quarantine/`: the downloaded files, read-only. Each time `safe-install` runs, it
+  permanently deletes those older than 30 days (`QUARANTINE_DAYS` in
+  `safe_install.py`). If it is never run again, nothing is deleted.
+- `audit.log`: one JSON line per event (`checked`, `blocked`, `not_approved`,
+  `declined`, `approved`, `executed`, `execution_failed`, `purged`, `error`). If the
+  log cannot be written, the script is not run.
 
-## Códigos de saída
+## Exit codes
 
-`2` erro, `3` bloqueado, `4` não aprovado. Se o script for executado, é devolvido
-o código do próprio script.
+`2` error, `3` blocked, `4` not approved. If the script is run, its own exit code is
+returned.
 
-## Limites
+## Limitations
 
-- **No Windows, evite um terminal de administrador.** A quarentena é a mesma com e
-  sem privilégios, por isso outro programa da sua conta poderia alterar os ficheiros.
-- **Só o ficheiro descarregado é analisado.** Se o script for buscar mais código,
-  esse código não é verificado. Há avisos para os padrões mais comuns, mas são
-  fáceis de contornar.
-- **Não há sandbox.** Depois de aprovado, o script tem todas as permissões da conta.
-- **O VirusTotal é consultado apenas pelo hash.** O ficheiro nunca é enviado, por
-  isso scripts novos ou pouco comuns aparecem como `Unknown`.
-- **Root pode alterar o registo.** Para auditoria a sério, envie-o para outra máquina.
-- **Não impede ninguém de usar `curl … | bash`.** Ver abaixo.
+- **On Windows, avoid an administrator terminal.** The quarantine is the same with and
+  without elevated rights, so another program in your account could alter the files.
+- **Only the downloaded file is analysed.** If the script fetches more code, that code
+  is not checked. There are warnings for the most common patterns, but they are easy
+  to evade.
+- **There is no sandbox.** Once approved, the script has all the permissions of the
+  account.
+- **VirusTotal is only queried by hash.** The file is never uploaded, so new or
+  uncommon scripts show up as `Unknown`.
+- **Root can alter the log.** For serious auditing, send it to another machine.
+- **It does not stop anyone from using `curl … | bash`.** See below.
 
-## Bloquear a execução direta de conteúdo remoto
+## Blocking direct execution of remote content
 
-O SafeInstall não faz isto, porque a shell executa o `curl | bash` sem passar por
-ele. Medidas possíveis, da mais simples para a mais forte:
+SafeInstall does not do this, because the shell runs `curl | bash` without going
+through it. Possible measures, from simplest to strongest:
 
-1. Regras `sudoers` que só permitam `safe-install` em vez de `sudo bash`.
-2. Um proxy de saída que só aceite domínios aprovados.
-3. `fapolicyd`, que controla que programas e scripts podem ser executados. Não vê
-   o conteúdo recebido por *pipe*, por isso complementa as outras medidas.
+1. `sudoers` rules that only allow `safe-install` instead of `sudo bash`.
+2. An outbound proxy that only accepts approved domains.
+3. `fapolicyd`, which controls which programs and scripts can run. It does not see
+   content received through a pipe, so it complements the other measures.
 
-Um *alias* ou *hook* na shell ajuda a evitar distrações, mas não é uma barreira
-de segurança.
+A shell alias or hook helps against slips, but it is not a security barrier.
 
-## Testes
-
-```bash
-/usr/bin/python3 -m unittest -v
-```
-
-## Desenvolvimento
+## Development
 
 ```bash
 /usr/bin/python3 -m unittest -v
 packaging/build-deb.sh
 ```
 
-O GitHub Actions testa e cria os pacotes dos três sistemas em cada alteração. Para
-publicar uma versão, atualize `VERSION` em `safe_install.py` e envie a tag
-correspondente (por exemplo, `v0.1.0`).
+GitHub Actions tests and builds the packages for all three systems on every change.
+To publish a version, update `VERSION` in `safe_install.py` and push the matching tag
+(for example, `v0.1.0`).
 
-## Licença
+## License
 
 [MIT](LICENSE)
