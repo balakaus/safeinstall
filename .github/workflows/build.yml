@@ -1,0 +1,121 @@
+# Testa e cria os pacotes em cada alteração. Uma tag vX.Y.Z publica-os numa Release.
+name: Build
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  deb:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: sudo apt-get update && sudo apt-get install -y python3-requests
+      - run: /usr/bin/python3 -m unittest -v
+      - run: packaging/build-deb.sh
+      - name: Install and try the package
+        run: |
+          sudo apt-get install -y --no-install-recommends ./dist/*.deb
+          safe-install --version
+          safe-install --check-only https://raw.githubusercontent.com/git/git/master/ci/lib.sh
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: deb, path: dist/*, if-no-files-found: error}
+
+  binary:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {os: windows-2025, target: windows-x64}
+          - {os: macos-15, target: macos-arm64}
+          - {os: macos-15-intel, target: macos-x64}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run: {shell: bash}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with: {python-version: "3.13"}
+      - run: python -m pip install -r packaging/requirements.txt
+      - name: Test
+        run: |
+          # Short path: gpg-agent sockets have a length limit on macOS
+          if [ "$RUNNER_OS" = macOS ]; then
+            export TMPDIR=/tmp
+            command -v gpg || brew install gnupg
+          fi
+          python -m unittest -v
+      - name: Build the program
+        run: |
+          # Windows: a folder, installed by the .msi. macOS: a single file.
+          mode=--onefile; program=dist/safe-install
+          if [ "$RUNNER_OS" = Windows ]; then
+            mode=--onedir; program=dist/safe-install/safe-install.exe
+          fi
+          python -m PyInstaller "$mode" --console --name safe-install safe_install.py
+          "$program" --version
+          "$program" --check-only https://raw.githubusercontent.com/PowerShell/PowerShell/master/tools/install-powershell.ps1
+      - name: Package (macOS)
+        if: runner.os == 'macOS'
+        env: {TARGET: "${{ matrix.target }}"}
+        run: |
+          tar -C dist -czf "dist/safe-install-$TARGET.tar.gz" safe-install
+          rm dist/safe-install
+      - name: Package (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        env: {TARGET: "${{ matrix.target }}"}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $version = python -c "import safe_install; print(safe_install.VERSION)"
+          dotnet tool install --tool-path wix-tool wix --version 5.0.2
+          ./wix-tool/wix build packaging/safe-install.wxs -arch x64 -d "Version=$version" `
+            -d "Source=$PWD\dist\safe-install" -pdbtype none -o "dist/safe-install-$env:TARGET.msi"
+          Remove-Item -Recurse dist/safe-install
+      - name: Install, try and uninstall the .msi
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $PSNativeCommandUseErrorActionPreference = $true
+          $msi = (Get-Item dist/*.msi).FullName
+          $folder = "$env:ProgramFiles\SafeInstall"
+          function Invoke-Msi($action) {
+            $p = Start-Process msiexec -ArgumentList $action, "`"$msi`"", '/qn' -Wait -PassThru
+            if ($p.ExitCode) { throw "msiexec $action failed: $($p.ExitCode)" }
+          }
+          function Test-InPath {
+            $path = [Environment]::GetEnvironmentVariable('Path', 'Machine') -split ';'
+            ($path | ForEach-Object { $_.TrimEnd('\') }) -contains $folder
+          }
+          Invoke-Msi '/i'
+          & "$folder\safe-install.exe" --version
+          if (-not (Test-InPath)) { throw 'Not added to PATH' }
+          Invoke-Msi '/x'
+          if (Test-Path "$folder\safe-install.exe") { throw 'Files left behind' }
+          if (Test-InPath) { throw 'Left in PATH' }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: {name: "${{ matrix.target }}", path: dist/*, if-no-files-found: error}
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [deb, binary]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: The tag must match the version of the program
+        run: grep -qx "VERSION = \"${GITHUB_REF_NAME#v}\"" safe_install.py
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with: {path: dist, merge-multiple: true}
+      - env: {GH_TOKEN: "${{ github.token }}"}
+        run: |
+          cd dist
+          sha256sum -- * > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes -- *

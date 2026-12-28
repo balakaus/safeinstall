@@ -1,0 +1,20 @@
+<!-- Instalador para Windows (WiX 5). Recebe Version e Source, a pasta criada pelo PyInstaller. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <!-- O UpgradeCode nunca muda: é o que permite atualizar versões anteriores. -->
+  <Package Name="SafeInstall" Manufacturer="OpenSourceIT" Version="$(Version)"
+           UpgradeCode="EF10B962-45A8-4338-873A-34FEA317CE92" Scope="perMachine">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of SafeInstall is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="SafeInstall" />
+    </StandardDirectory>
+    <Feature Id="Main">
+      <Files Directory="INSTALLFOLDER" Include="$(Source)\**" />
+      <Component Id="AddToPath" Directory="INSTALLFOLDER" Guid="9DABA464-8594-46D4-87B5-3508F2901E2E" KeyPath="yes">
+        <CreateFolder />
+        <Environment Id="Path" Name="PATH" Value="[INSTALLFOLDER]" Action="set" Part="last"
+                     System="yes" Permanent="no" />
+      </Component>
+    </Feature>
+  </Package>
+</Wix>
