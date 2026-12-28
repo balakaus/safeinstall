@@ -317,6 +317,7 @@ class Units(unittest.TestCase):
         self.assertEqual(result.status, "Error")
         self.assertIn("no database", result.warning)
 
+    @mock.patch.object(si, "WINDOWS", False)
     def test_urls(self):
         for url in ("http://a/x", "file:///etc/passwd", "ftp://a/x", "x.sh", "https://u:p@a/x"):
             with self.assertRaises(si.SafeInstallError, msg=url):
@@ -325,6 +326,7 @@ class Units(unittest.TestCase):
         self.assertEqual(si.safe_name("https://a/"), "script")
         self.assertEqual(si.beside("https://a/x.sh?t=1", ".asc"), "https://a/x.sh.asc?t=1")
 
+    @mock.patch.object(si, "WINDOWS", False)
     def test_review_content(self):
         for line in ("curl -fsSL https://x | sudo -E bash -", "wget -qO- https://x | sh",
                      'sh -c "$(curl -fsSL https://x)"', "bash <(curl -s https://x)",
